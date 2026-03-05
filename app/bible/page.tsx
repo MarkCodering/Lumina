@@ -97,8 +97,9 @@ export default function BiblePage() {
           setExplanation((prev) => (prev ?? "") + chunk);
         }
       );
-    } catch {
-      setExplanation("Unable to fetch explanation. Check your API key.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setExplanation(`Error: ${msg}`);
     } finally {
       setExplanationLoading(false);
     }

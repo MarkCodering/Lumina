@@ -12,11 +12,12 @@ interface GeminiContent {
 
 interface GeminiChunk {
   candidates?: { content?: { parts?: GeminiPart[] } }[];
+  error?: { code: number; message: string; status: string };
 }
 
 /**
- * Streams a Gemini text response and calls onChunk with each incremental piece.
- * Uses gemini-2.0-flash via SSE for low-latency streaming.
+ * Streams a Gemini text response via SSE, calling onChunk with each token.
+ * Throws a descriptive Error on API failure so callers can surface the real message.
  */
 export async function streamGemini(
   apiKey: string,
@@ -26,17 +27,32 @@ export async function streamGemini(
 ): Promise<void> {
   const url = `${GEMINI_BASE}/${GEMINI_MODEL}:streamGenerateContent?key=${apiKey}&alt=sse`;
 
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contents }),
-    signal,
-  });
-
-  if (!response.ok || !response.body) {
-    const err = await response.text().catch(() => "Unknown error");
-    throw new Error(`Gemini API error ${response.status}: ${err}`);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents }),
+      signal,
+    });
+  } catch (networkErr) {
+    throw new Error(`Network error: ${networkErr instanceof Error ? networkErr.message : String(networkErr)}`);
   }
+
+  if (!response.ok) {
+    // Parse the error body — Gemini returns JSON with an `error` field
+    let detail = `HTTP ${response.status}`;
+    try {
+      const body = await response.json() as GeminiChunk;
+      if (body.error?.message) detail = body.error.message;
+      else detail = `HTTP ${response.status}: ${JSON.stringify(body)}`;
+    } catch {
+      detail = `HTTP ${response.status}: ${await response.text().catch(() => "(no body)")}`;
+    }
+    throw new Error(detail);
+  }
+
+  if (!response.body) throw new Error("No response body from Gemini API.");
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -54,13 +70,16 @@ export async function streamGemini(
       if (!line.startsWith("data: ")) continue;
       const json = line.slice(6).trim();
       if (!json || json === "[DONE]") continue;
+      let chunk: GeminiChunk;
       try {
-        const chunk: GeminiChunk = JSON.parse(json);
-        const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) onChunk(text);
+        chunk = JSON.parse(json);
       } catch {
-        // malformed chunk — skip
+        continue; // malformed JSON chunk — skip silently
       }
+      // Surface API-level errors embedded in the SSE stream
+      if (chunk.error?.message) throw new Error(chunk.error.message);
+      const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text) onChunk(text);
     }
   }
 }

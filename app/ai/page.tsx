@@ -85,8 +85,9 @@ export default function AIPage() {
           setter((prev) => prev + chunk);
         }
       );
-    } catch {
-      alert("The AI is currently silent. Check your API key.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      alert(`Gemini error: ${msg}`);
     } finally {
       setLoading(false);
     }
