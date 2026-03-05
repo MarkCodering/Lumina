@@ -4,7 +4,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
 import { API_BIBLE, BOOKS } from "@/lib/store";
-import { streamGemini } from "@/lib/gemini";
+import { streamAI } from "@/lib/ai";
 
 interface BibleVerse {
   book_id: string;
@@ -19,7 +19,7 @@ interface BibleChapterResponse {
 }
 
 export default function BiblePage() {
-  const { book, chapter, fontSize, apiKey, ttsVoice, setBook, setChapter, addReflection } = useApp();
+  const { book, chapter, fontSize, apiKey, anthropicKey, ttsVoice, setBook, setChapter, addReflection } = useApp();
   const [verses, setVerses] = useState<BibleVerse[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedVerses, setSelectedVerses] = useState<number[]>([]);
@@ -64,8 +64,8 @@ export default function BiblePage() {
   }
 
   async function handleExplain() {
-    if (!apiKey) {
-      alert("API Key required. Please configure it in Settings.");
+    if (!apiKey && !anthropicKey) {
+      alert("API Key required. Please configure a Gemini or Anthropic key in Settings.");
       router.push("/settings");
       return;
     }
@@ -81,17 +81,10 @@ export default function BiblePage() {
     }, 100);
 
     try {
-      await streamGemini(
+      await streamAI(
         apiKey,
-        [
-          {
-            parts: [
-              {
-                text: `You are a scholarly biblical commentator. Explain ${ref} clearly and insightfully. Include: (1) a plain-language meaning, (2) historical and cultural context, (3) theological significance, and (4) one practical application for today. Verse text: "${text}". Be concise but rich — aim for 3-4 paragraphs. Do not use markdown headers or bullet points, write in flowing prose.`,
-              },
-            ],
-          },
-        ],
+        anthropicKey,
+        `You are a scholarly biblical commentator. Explain ${ref} clearly and insightfully. Include: (1) a plain-language meaning, (2) historical and cultural context, (3) theological significance, and (4) one practical application for today. Verse text: "${text}". Be concise but rich — aim for 3-4 paragraphs. Do not use markdown headers or bullet points, write in flowing prose.`,
         (chunk) => {
           setExplanationLoading(false);
           setExplanation((prev) => (prev ?? "") + chunk);
@@ -133,7 +126,7 @@ export default function BiblePage() {
 
   async function speakText() {
     if (!apiKey) {
-      alert("API Key required for Audio. Please configure it in Settings.");
+      alert("A Gemini API Key is required for Audio. Please configure it in Settings.");
       router.push("/settings");
       return;
     }

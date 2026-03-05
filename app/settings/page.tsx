@@ -5,14 +5,22 @@ import { useApp } from "@/lib/store";
 import { TTS_VOICES } from "@/lib/store";
 
 export default function SettingsPage() {
-  const { theme, fontSize, apiKey, ttsVoice, setTheme, setFontSize, setApiKey, setTtsVoice } = useApp();
+  const { theme, fontSize, apiKey, anthropicKey, ttsVoice, setTheme, setFontSize, setApiKey, setAnthropicKey, setTtsVoice } = useApp();
   const [keyInput, setKeyInput] = useState(apiKey);
+  const [anthropicInput, setAnthropicInput] = useState(anthropicKey);
   const [saved, setSaved] = useState(false);
+  const [anthropicSaved, setAnthropicSaved] = useState(false);
 
   function saveKey() {
     setApiKey(keyInput);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  }
+
+  function saveAnthropicKey() {
+    setAnthropicKey(anthropicInput);
+    setAnthropicSaved(true);
+    setTimeout(() => setAnthropicSaved(false), 2000);
   }
 
   function toggleTheme() {
@@ -54,19 +62,24 @@ export default function SettingsPage() {
           </button>
         </div>
 
-        {/* API Key */}
+        {/* Gemini API Key */}
         <div className="card p-6 space-y-4">
-          <h4
-            className="font-bold text-sm uppercase tracking-wider"
-            style={{ color: "var(--text)" }}
-          >
-            Gemini API Key
-          </h4>
+          <div>
+            <h4
+              className="font-bold text-sm uppercase tracking-wider"
+              style={{ color: "var(--text)" }}
+            >
+              Gemini API Key
+            </h4>
+            <p className="text-xs mt-1" style={{ color: "var(--text-soft)" }}>
+              Powers AI Insights and the audio reader (TTS).
+            </p>
+          </div>
           <input
             type="password"
             value={keyInput}
             onChange={(e) => setKeyInput(e.target.value)}
-            placeholder="Enter Key..."
+            placeholder="AIza..."
             className="w-full px-4 py-3 rounded-xl outline-none text-sm font-mono"
             style={{
               background: "var(--bg)",
@@ -77,12 +90,36 @@ export default function SettingsPage() {
           <button onClick={saveKey} className="btn-prime w-full">
             {saved ? "Saved!" : "Apply Key"}
           </button>
-          <p
-            className="text-[10px] text-center"
-            style={{ color: "var(--text-soft)" }}
-          >
-            Powers AI Insights and the audio reader.
-          </p>
+        </div>
+
+        {/* Anthropic API Key */}
+        <div className="card p-6 space-y-4">
+          <div>
+            <h4
+              className="font-bold text-sm uppercase tracking-wider"
+              style={{ color: "var(--text)" }}
+            >
+              Anthropic API Key
+            </h4>
+            <p className="text-xs mt-1" style={{ color: "var(--text-soft)" }}>
+              Used for AI text features when no Gemini key is set.
+            </p>
+          </div>
+          <input
+            type="password"
+            value={anthropicInput}
+            onChange={(e) => setAnthropicInput(e.target.value)}
+            placeholder="sk-ant-..."
+            className="w-full px-4 py-3 rounded-xl outline-none text-sm font-mono"
+            style={{
+              background: "var(--bg)",
+              border: "1px solid var(--border)",
+              color: "var(--text)",
+            }}
+          />
+          <button onClick={saveAnthropicKey} className="btn-prime w-full">
+            {anthropicSaved ? "Saved!" : "Apply Key"}
+          </button>
         </div>
 
         {/* Typography */}

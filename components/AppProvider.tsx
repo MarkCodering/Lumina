@@ -10,6 +10,7 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<"light" | "dark">(defaultState.theme);
   const [fontSize, setFontSizeState] = useState(defaultState.fontSize);
   const [apiKey, setApiKeyState] = useState(defaultState.apiKey);
+  const [anthropicKey, setAnthropicKeyState] = useState(defaultState.anthropicKey);
   const [ttsVoice, setTtsVoiceState] = useState<TTSVoiceId>(defaultState.ttsVoice);
   const [reflections, setReflections] = useState<Reflection[]>(defaultState.reflections);
   const [hydrated, setHydrated] = useState(false);
@@ -17,6 +18,7 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const savedTheme = (localStorage.getItem("lumina_theme") || "light") as "light" | "dark";
     const savedKey = localStorage.getItem("lumina_api_key") || "";
+    const savedAnthropicKey = localStorage.getItem("lumina_anthropic_key") || "";
     const savedRefs: Reflection[] = JSON.parse(localStorage.getItem("lumina_reflections_v2") || "[]");
     const savedBook = localStorage.getItem("lumina_book") || "John";
     const savedChapter = parseInt(localStorage.getItem("lumina_chapter") || "1", 10);
@@ -25,6 +27,7 @@ export default function AppProvider({ children }: { children: ReactNode }) {
 
     setThemeState(savedTheme);
     setApiKeyState(savedKey);
+    setAnthropicKeyState(savedAnthropicKey);
     setReflections(savedRefs);
     setBookState(savedBook);
     setChapterState(savedChapter);
@@ -66,6 +69,11 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("lumina_api_key", k);
   };
 
+  const setAnthropicKey = (k: string) => {
+    setAnthropicKeyState(k);
+    localStorage.setItem("lumina_anthropic_key", k);
+  };
+
   const setTtsVoice = (v: TTSVoiceId) => {
     setTtsVoiceState(v);
     localStorage.setItem("lumina_tts_voice", v);
@@ -88,9 +96,9 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider
       value={{
-        book, chapter, translation, theme, fontSize, apiKey, ttsVoice, reflections,
+        book, chapter, translation, theme, fontSize, apiKey, anthropicKey, ttsVoice, reflections,
         setBook, setChapter, setTranslation, setTheme, setFontSize,
-        setApiKey, setTtsVoice, addReflection, deleteReflection,
+        setApiKey, setAnthropicKey, setTtsVoice, addReflection, deleteReflection,
       }}
     >
       {children}

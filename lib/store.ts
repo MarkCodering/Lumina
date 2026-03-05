@@ -11,6 +11,9 @@ export const BOOKS = [
   "Lamentations", "Ezekiel", "Daniel", "Hosea", "Joel", "Amos",
   "Obadiah", "Jonah", "Micah", "Nahum", "Habakkuk", "Zephaniah",
   "Haggai", "Zechariah", "Malachi",
+  // Deuterocanonical / Apocrypha
+  "Tobit", "Judith", "1 Maccabees", "2 Maccabees",
+  "Wisdom of Solomon", "Sirach", "Baruch",
   "Matthew", "Mark", "Luke", "John", "Acts", "Romans",
   "1 Corinthians", "2 Corinthians", "Galatians", "Ephesians",
   "Philippians", "Colossians", "1 Thessalonians", "2 Thessalonians",
@@ -44,6 +47,7 @@ export interface AppState {
   theme: "light" | "dark";
   fontSize: number;
   apiKey: string;
+  anthropicKey: string;
   ttsVoice: TTSVoiceId;
   reflections: Reflection[];
 }
@@ -55,6 +59,7 @@ export const defaultState: AppState = {
   theme: "light",
   fontSize: 22,
   apiKey: "",
+  anthropicKey: "",
   ttsVoice: "Kore",
   reflections: [],
 };
@@ -73,6 +78,7 @@ export interface AppContextValue extends AppState {
   setTheme: (t: "light" | "dark") => void;
   setFontSize: (s: number) => void;
   setApiKey: (k: string) => void;
+  setAnthropicKey: (k: string) => void;
   setTtsVoice: (v: TTSVoiceId) => void;
   addReflection: (r: Reflection) => void;
   deleteReflection: (idx: number) => void;
@@ -86,6 +92,7 @@ export const AppContext = createContext<AppContextValue>({
   setTheme: () => {},
   setFontSize: () => {},
   setApiKey: () => {},
+  setAnthropicKey: () => {},
   setTtsVoice: () => {},
   addReflection: () => {},
   deleteReflection: () => {},

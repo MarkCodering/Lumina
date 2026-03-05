@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
 import { BOOKS } from "@/lib/store";
-import { streamGemini } from "@/lib/gemini";
+import { streamAI } from "@/lib/ai";
 
 type Tool = "prayer" | "guide" | "study";
 
@@ -26,7 +26,7 @@ const GUIDE_DURATIONS = [
 ];
 
 export default function AIPage() {
-  const { apiKey } = useApp();
+  const { apiKey, anthropicKey } = useApp();
   const [activeTool, setActiveTool] = useState<Tool>("prayer");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -61,8 +61,8 @@ export default function AIPage() {
   }, []);
 
   async function runWithPrompt(prompt: string, tool: Tool) {
-    if (!apiKey) {
-      alert("API Key required. Configure it in Settings.");
+    if (!apiKey && !anthropicKey) {
+      alert("API Key required. Configure a Gemini or Anthropic key in Settings.");
       router.push("/settings");
       return;
     }
@@ -77,9 +77,10 @@ export default function AIPage() {
                           setStudyResult;
 
     try {
-      await streamGemini(
+      await streamAI(
         apiKey,
-        [{ parts: [{ text: prompt }] }],
+        anthropicKey,
+        prompt,
         (chunk) => {
           setLoading(false);
           setter((prev) => prev + chunk);
@@ -87,7 +88,7 @@ export default function AIPage() {
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      alert(`Gemini error: ${msg}`);
+      alert(`AI error: ${msg}`);
     } finally {
       setLoading(false);
     }
