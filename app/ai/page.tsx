@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
-import { API_GEMINI, BOOKS } from "@/lib/store";
+import { BOOKS } from "@/lib/store";
+import { streamGemini } from "@/lib/gemini";
 
 type Tool = "prayer" | "guide" | "study";
 
@@ -70,19 +71,20 @@ export default function AIPage() {
     if (tool === "guide") setGuideResult("");
     if (tool === "study") setStudyResult("");
 
+    const setter =
+      tool === "prayer" ? setPrayerResult :
+      tool === "guide"  ? setGuideResult  :
+                          setStudyResult;
+
     try {
-      const response = await fetch(`${API_GEMINI}?key=${apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-        }),
-      });
-      const data = await response.json();
-      const content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      if (tool === "prayer") setPrayerResult(content);
-      if (tool === "guide") setGuideResult(content);
-      if (tool === "study") setStudyResult(content);
+      await streamGemini(
+        apiKey,
+        [{ parts: [{ text: prompt }] }],
+        (chunk) => {
+          setLoading(false);
+          setter((prev) => prev + chunk);
+        }
+      );
     } catch {
       alert("The AI is currently silent. Check your API key.");
     } finally {
@@ -323,7 +325,7 @@ Cover the book meaningfully across ${guideDays} days. Be pastoral, scholarly, an
         </div>
 
         {/* ── Prayer Result ── */}
-        {activeTool === "prayer" && prayerResult && (
+        {activeTool === "prayer" && (prayerResult || loading) && (
           <div className="card p-10 space-y-6 page-transition">
             <div className="flex items-center gap-3">
               <div className="w-1 h-8 rounded-full" style={{ background: "var(--accent)" }} />
@@ -331,17 +333,35 @@ Cover the book meaningfully across ${guideDays} days. Be pastoral, scholarly, an
                 {PRAYER_TYPES.find((p) => p.id === prayerType)?.label} Prayer
               </span>
             </div>
-            <div
-              className="serif text-xl leading-[2] italic"
-              style={{ color: "var(--text)" }}
-              dangerouslySetInnerHTML={{
-                __html: `<p>${renderMarkdown(prayerResult)}</p>`,
-              }}
-            />
+            {loading && !prayerResult ? (
+              <div className="flex items-center gap-3 py-4">
+                <div className="loader-ring" />
+                <span className="text-sm" style={{ color: "var(--text-soft)" }}>Writing your prayer...</span>
+              </div>
+            ) : (
+              <div
+                className="serif text-xl leading-[2] italic"
+                style={{ color: "var(--text)", whiteSpace: "pre-wrap" }}
+              >
+                {prayerResult.replace(/\*\*(.*?)\*\*/g, "$1")}
+                {loading && (
+                  <span
+                    className="inline-block w-0.5 h-5 ml-0.5 align-middle animate-pulse"
+                    style={{ background: "var(--accent)" }}
+                  />
+                )}
+              </div>
+            )}
           </div>
         )}
 
         {/* ── Reading Guide Result ── */}
+        {activeTool === "guide" && loading && !guideResult && (
+          <div className="card p-10 flex items-center gap-3">
+            <div className="loader-ring" />
+            <span className="text-sm" style={{ color: "var(--text-soft)" }}>Building your reading plan...</span>
+          </div>
+        )}
         {activeTool === "guide" && guideResult && (
           <div className="card p-10 space-y-6 page-transition">
             <div className="flex items-center justify-between">
@@ -398,12 +418,28 @@ Cover the book meaningfully across ${guideDays} days. Be pastoral, scholarly, an
         )}
 
         {/* ── Study Result ── */}
-        {activeTool === "study" && studyResult && (
+        {activeTool === "study" && (studyResult || loading) && (
           <div
             className="card p-10 serif text-xl leading-relaxed page-transition"
-            style={{ color: "var(--text-soft)", fontStyle: "italic" }}
-            dangerouslySetInnerHTML={{ __html: `<p>${renderMarkdown(studyResult)}</p>` }}
-          />
+            style={{ color: "var(--text-soft)", fontStyle: "italic", whiteSpace: "pre-wrap" }}
+          >
+            {loading && !studyResult ? (
+              <div className="flex items-center gap-3">
+                <div className="loader-ring" />
+                <span className="text-sm">Seeking wisdom...</span>
+              </div>
+            ) : (
+              <>
+                {studyResult.replace(/\*\*(.*?)\*\*/g, "$1")}
+                {loading && (
+                  <span
+                    className="inline-block w-0.5 h-5 ml-0.5 align-middle animate-pulse"
+                    style={{ background: "var(--accent)" }}
+                  />
+                )}
+              </>
+            )}
+          </div>
         )}
       </div>
     </div>

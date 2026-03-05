@@ -3,7 +3,8 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
-import { API_BIBLE, API_GEMINI, BOOKS } from "@/lib/store";
+import { API_BIBLE, BOOKS } from "@/lib/store";
+import { streamGemini } from "@/lib/gemini";
 
 interface BibleVerse {
   book_id: string;
@@ -73,35 +74,29 @@ export default function BiblePage() {
     const text = sorted.map((v) => verses.find((vv) => vv.verse === v)?.text || "").join(" ");
 
     setExplanationLoading(true);
-    setExplanation(null);
+    setExplanation("");
 
-    // Scroll explanation panel into view after render
     setTimeout(() => {
       explanationRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 100);
 
     try {
-      const response = await fetch(`${API_GEMINI}?key=${apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: `You are a scholarly biblical commentator. Explain ${ref} clearly and insightfully. Include: (1) a plain-language meaning, (2) historical and cultural context, (3) theological significance, and (4) one practical application for today. Verse text: "${text}". Be concise but rich — aim for 3-4 paragraphs.`,
-                },
-              ],
-            },
-          ],
-        }),
-      });
-      const data = await response.json();
-      const content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      setExplanation(content);
-      setTimeout(() => {
-        explanationRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 100);
+      await streamGemini(
+        apiKey,
+        [
+          {
+            parts: [
+              {
+                text: `You are a scholarly biblical commentator. Explain ${ref} clearly and insightfully. Include: (1) a plain-language meaning, (2) historical and cultural context, (3) theological significance, and (4) one practical application for today. Verse text: "${text}". Be concise but rich — aim for 3-4 paragraphs. Do not use markdown headers or bullet points, write in flowing prose.`,
+              },
+            ],
+          },
+        ],
+        (chunk) => {
+          setExplanationLoading(false);
+          setExplanation((prev) => (prev ?? "") + chunk);
+        }
+      );
     } catch {
       setExplanation("Unable to fetch explanation. Check your API key.");
     } finally {
@@ -370,12 +365,16 @@ export default function BiblePage() {
             </div>
           ) : (
             <div
-              className="serif text-lg leading-relaxed space-y-4"
-              style={{ color: "var(--text)" }}
+              className="serif text-lg leading-relaxed"
+              style={{ color: "var(--text)", whiteSpace: "pre-wrap" }}
             >
-              {explanation!.split("\n\n").map((para, i) => (
-                <p key={i}>{para.replace(/\*\*(.*?)\*\*/g, "$1")}</p>
-              ))}
+              {explanation}
+              {explanationLoading === false && explanation && (
+                <span
+                  className="inline-block w-0.5 h-5 ml-0.5 align-middle animate-pulse"
+                  style={{ background: "var(--accent)" }}
+                />
+              )}
             </div>
           )}
 

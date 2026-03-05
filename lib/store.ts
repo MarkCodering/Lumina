@@ -60,8 +60,11 @@ export const defaultState: AppState = {
 };
 
 export const API_BIBLE = "https://bible-api.com/";
-export const API_GEMINI =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
+export const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+// gemini-2.0-flash: fast production model, ideal for all text generation
+export const GEMINI_MODEL = "gemini-2.0-flash";
+// Legacy non-streaming endpoint kept for TTS (audio, not text)
+export const API_GEMINI = `${GEMINI_BASE}/${GEMINI_MODEL}:generateContent`;
 
 export interface AppContextValue extends AppState {
   setBook: (book: string) => void;
