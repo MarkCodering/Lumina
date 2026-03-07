@@ -40,6 +40,28 @@ export const TTS_VOICES = [
 
 export type TTSVoiceId = (typeof TTS_VOICES)[number]["id"];
 
+export type AIProvider = "gemini" | "anthropic" | "openai";
+
+export const PROVIDER_MODELS = {
+  gemini: [
+    { id: "gemini-3.0-flash",              label: "Gemini 3.0 Flash",      description: "Latest · Fastest" },
+    { id: "gemini-3.0-pro",                label: "Gemini 3.0 Pro",        description: "Latest · Most capable" },
+    { id: "gemini-2.5-pro-preview-05-06",  label: "Gemini 2.5 Pro",        description: "Thinking · Powerful" },
+    { id: "gemini-2.5-flash-preview-04-17",label: "Gemini 2.5 Flash",      description: "Thinking · Fast" },
+    { id: "gemini-2.0-flash",              label: "Gemini 2.0 Flash",      description: "Stable · Recommended" },
+  ],
+  anthropic: [
+    { id: "claude-opus-4-6",           label: "Claude Opus 4.6",   description: "Most capable" },
+    { id: "claude-sonnet-4-6",         label: "Claude Sonnet 4.6", description: "Balanced · Powerful" },
+    { id: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5",  description: "Fast · Affordable" },
+  ],
+  openai: [
+    { id: "gpt-5",       label: "GPT-5",       description: "Latest · Most capable" },
+    { id: "gpt-4o",      label: "GPT-4o",      description: "Powerful · Multimodal" },
+    { id: "gpt-4o-mini", label: "GPT-4o Mini", description: "Fast · Affordable" },
+  ],
+} as const;
+
 export interface AppState {
   book: string;
   chapter: number;
@@ -48,6 +70,11 @@ export interface AppState {
   fontSize: number;
   apiKey: string;
   anthropicKey: string;
+  openaiKey: string;
+  provider: AIProvider;
+  geminiModel: string;
+  anthropicModel: string;
+  openaiModel: string;
   ttsVoice: TTSVoiceId;
   reflections: Reflection[];
 }
@@ -60,16 +87,20 @@ export const defaultState: AppState = {
   fontSize: 22,
   apiKey: "",
   anthropicKey: "",
+  openaiKey: "",
+  provider: "gemini",
+  geminiModel: "gemini-3.0-flash",
+  anthropicModel: "claude-opus-4-6",
+  openaiModel: "gpt-5",
   ttsVoice: "Kore",
   reflections: [],
 };
 
 export const API_BIBLE = "https://bible-api.com/";
 export const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-// gemini-2.0-flash: fast production model, ideal for all text generation
-export const GEMINI_MODEL = "gemini-2.0-flash";
-// Legacy non-streaming endpoint kept for TTS (audio, not text)
-export const API_GEMINI = `${GEMINI_BASE}/${GEMINI_MODEL}:generateContent`;
+// Legacy non-streaming endpoint kept for TTS (audio, not text) — uses fixed model
+export const GEMINI_TTS_MODEL = "gemini-2.0-flash";
+export const API_GEMINI = `${GEMINI_BASE}/${GEMINI_TTS_MODEL}:generateContent`;
 
 export interface AppContextValue extends AppState {
   setBook: (book: string) => void;
@@ -79,6 +110,11 @@ export interface AppContextValue extends AppState {
   setFontSize: (s: number) => void;
   setApiKey: (k: string) => void;
   setAnthropicKey: (k: string) => void;
+  setOpenaiKey: (k: string) => void;
+  setProvider: (p: AIProvider) => void;
+  setGeminiModel: (m: string) => void;
+  setAnthropicModel: (m: string) => void;
+  setOpenaiModel: (m: string) => void;
   setTtsVoice: (v: TTSVoiceId) => void;
   addReflection: (r: Reflection) => void;
   deleteReflection: (idx: number) => void;
@@ -93,6 +129,11 @@ export const AppContext = createContext<AppContextValue>({
   setFontSize: () => {},
   setApiKey: () => {},
   setAnthropicKey: () => {},
+  setOpenaiKey: () => {},
+  setProvider: () => {},
+  setGeminiModel: () => {},
+  setAnthropicModel: () => {},
+  setOpenaiModel: () => {},
   setTtsVoice: () => {},
   addReflection: () => {},
   deleteReflection: () => {},

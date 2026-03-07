@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, ReactNode } from "react";
-import { AppContext, defaultState, Reflection, TTSVoiceId } from "@/lib/store";
+import { AppContext, defaultState, Reflection, TTSVoiceId, AIProvider } from "@/lib/store";
 
 export default function AppProvider({ children }: { children: ReactNode }) {
   const [book, setBookState] = useState(defaultState.book);
@@ -11,6 +11,11 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   const [fontSize, setFontSizeState] = useState(defaultState.fontSize);
   const [apiKey, setApiKeyState] = useState(defaultState.apiKey);
   const [anthropicKey, setAnthropicKeyState] = useState(defaultState.anthropicKey);
+  const [openaiKey, setOpenaiKeyState] = useState(defaultState.openaiKey);
+  const [provider, setProviderState] = useState<AIProvider>(defaultState.provider);
+  const [geminiModel, setGeminiModelState] = useState(defaultState.geminiModel);
+  const [anthropicModel, setAnthropicModelState] = useState(defaultState.anthropicModel);
+  const [openaiModel, setOpenaiModelState] = useState(defaultState.openaiModel);
   const [ttsVoice, setTtsVoiceState] = useState<TTSVoiceId>(defaultState.ttsVoice);
   const [reflections, setReflections] = useState<Reflection[]>(defaultState.reflections);
   const [hydrated, setHydrated] = useState(false);
@@ -19,6 +24,11 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     const savedTheme = (localStorage.getItem("lumina_theme") || "light") as "light" | "dark";
     const savedKey = localStorage.getItem("lumina_api_key") || "";
     const savedAnthropicKey = localStorage.getItem("lumina_anthropic_key") || "";
+    const savedOpenaiKey = localStorage.getItem("lumina_openai_key") || "";
+    const savedProvider = (localStorage.getItem("lumina_provider") || "gemini") as AIProvider;
+    const savedGeminiModel = localStorage.getItem("lumina_gemini_model") || defaultState.geminiModel;
+    const savedAnthropicModel = localStorage.getItem("lumina_anthropic_model") || defaultState.anthropicModel;
+    const savedOpenaiModel = localStorage.getItem("lumina_openai_model") || defaultState.openaiModel;
     const savedRefs: Reflection[] = JSON.parse(localStorage.getItem("lumina_reflections_v2") || "[]");
     const savedBook = localStorage.getItem("lumina_book") || "John";
     const savedChapter = parseInt(localStorage.getItem("lumina_chapter") || "1", 10);
@@ -28,6 +38,11 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     setThemeState(savedTheme);
     setApiKeyState(savedKey);
     setAnthropicKeyState(savedAnthropicKey);
+    setOpenaiKeyState(savedOpenaiKey);
+    setProviderState(savedProvider);
+    setGeminiModelState(savedGeminiModel);
+    setAnthropicModelState(savedAnthropicModel);
+    setOpenaiModelState(savedOpenaiModel);
     setReflections(savedRefs);
     setBookState(savedBook);
     setChapterState(savedChapter);
@@ -74,6 +89,31 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("lumina_anthropic_key", k);
   };
 
+  const setOpenaiKey = (k: string) => {
+    setOpenaiKeyState(k);
+    localStorage.setItem("lumina_openai_key", k);
+  };
+
+  const setProvider = (p: AIProvider) => {
+    setProviderState(p);
+    localStorage.setItem("lumina_provider", p);
+  };
+
+  const setGeminiModel = (m: string) => {
+    setGeminiModelState(m);
+    localStorage.setItem("lumina_gemini_model", m);
+  };
+
+  const setAnthropicModel = (m: string) => {
+    setAnthropicModelState(m);
+    localStorage.setItem("lumina_anthropic_model", m);
+  };
+
+  const setOpenaiModel = (m: string) => {
+    setOpenaiModelState(m);
+    localStorage.setItem("lumina_openai_model", m);
+  };
+
   const setTtsVoice = (v: TTSVoiceId) => {
     setTtsVoiceState(v);
     localStorage.setItem("lumina_tts_voice", v);
@@ -96,9 +136,14 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider
       value={{
-        book, chapter, translation, theme, fontSize, apiKey, anthropicKey, ttsVoice, reflections,
+        book, chapter, translation, theme, fontSize,
+        apiKey, anthropicKey, openaiKey, provider,
+        geminiModel, anthropicModel, openaiModel,
+        ttsVoice, reflections,
         setBook, setChapter, setTranslation, setTheme, setFontSize,
-        setApiKey, setAnthropicKey, setTtsVoice, addReflection, deleteReflection,
+        setApiKey, setAnthropicKey, setOpenaiKey, setProvider,
+        setGeminiModel, setAnthropicModel, setOpenaiModel,
+        setTtsVoice, addReflection, deleteReflection,
       }}
     >
       {children}

@@ -1,6 +1,6 @@
 "use client";
 
-import { GEMINI_BASE, GEMINI_MODEL } from "./store";
+import { GEMINI_BASE, GEMINI_TTS_MODEL as GEMINI_MODEL } from "./store";
 
 interface GeminiPart {
   text: string;
@@ -23,9 +23,10 @@ export async function streamGemini(
   apiKey: string,
   contents: GeminiContent[],
   onChunk: (text: string) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  model?: string
 ): Promise<void> {
-  const url = `${GEMINI_BASE}/${GEMINI_MODEL}:streamGenerateContent?key=${apiKey}&alt=sse`;
+  const url = `${GEMINI_BASE}/${model ?? GEMINI_MODEL}:streamGenerateContent?key=${apiKey}&alt=sse`;
 
   let response: Response;
   try {

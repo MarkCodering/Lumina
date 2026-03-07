@@ -26,7 +26,7 @@ const GUIDE_DURATIONS = [
 ];
 
 export default function AIPage() {
-  const { apiKey, anthropicKey } = useApp();
+  const { apiKey, anthropicKey, openaiKey, provider, geminiModel, anthropicModel, openaiModel } = useApp();
   const [activeTool, setActiveTool] = useState<Tool>("prayer");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -61,8 +61,9 @@ export default function AIPage() {
   }, []);
 
   async function runWithPrompt(prompt: string, tool: Tool) {
-    if (!apiKey && !anthropicKey) {
-      alert("API Key required. Configure a Gemini or Anthropic key in Settings.");
+    const activeKey = provider === "gemini" ? apiKey : provider === "anthropic" ? anthropicKey : openaiKey;
+    if (!activeKey) {
+      alert(`${provider.charAt(0).toUpperCase() + provider.slice(1)} API key required. Configure it in Settings.`);
       router.push("/settings");
       return;
     }
@@ -78,13 +79,17 @@ export default function AIPage() {
 
     try {
       await streamAI(
+        provider,
         apiKey,
         anthropicKey,
+        openaiKey,
         prompt,
         (chunk) => {
           setLoading(false);
           setter((prev) => prev + chunk);
-        }
+        },
+        undefined,
+        { gemini: geminiModel, anthropic: anthropicModel, openai: openaiModel }
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

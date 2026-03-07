@@ -2,23 +2,29 @@
 
 import { streamGemini } from "./gemini";
 import { streamAnthropic } from "./anthropic";
+import { streamOpenAI } from "./openai";
+import type { AIProvider } from "./store";
 
-/**
- * Unified AI streaming: uses Gemini if geminiKey is set, otherwise Anthropic.
- * Throws if neither key is configured.
- */
 export async function streamAI(
+  provider: AIProvider,
   geminiKey: string,
   anthropicKey: string,
+  openaiKey: string,
   prompt: string,
   onChunk: (text: string) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  models?: { gemini?: string; anthropic?: string; openai?: string }
 ): Promise<void> {
-  if (geminiKey) {
-    await streamGemini(geminiKey, [{ parts: [{ text: prompt }] }], onChunk, signal);
-  } else if (anthropicKey) {
-    await streamAnthropic(anthropicKey, prompt, onChunk, signal);
+  if (provider === "gemini") {
+    if (!geminiKey) throw new Error("Gemini API key not set. Add it in Settings.");
+    await streamGemini(geminiKey, [{ parts: [{ text: prompt }] }], onChunk, signal, models?.gemini);
+  } else if (provider === "anthropic") {
+    if (!anthropicKey) throw new Error("Anthropic API key not set. Add it in Settings.");
+    await streamAnthropic(anthropicKey, prompt, onChunk, signal, models?.anthropic);
+  } else if (provider === "openai") {
+    if (!openaiKey) throw new Error("OpenAI API key not set. Add it in Settings.");
+    await streamOpenAI(openaiKey, prompt, onChunk, signal, models?.openai);
   } else {
-    throw new Error("No API key configured. Add a Gemini or Anthropic key in Settings.");
+    throw new Error("Unknown provider selected.");
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-const ANTHROPIC_MODEL = "claude-haiku-4-5-20251001";
+const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001";
 
 interface AnthropicChunk {
   type: string;
@@ -12,7 +12,8 @@ export async function streamAnthropic(
   apiKey: string,
   prompt: string,
   onChunk: (text: string) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  model?: string
 ): Promise<void> {
   let response: Response;
   try {
@@ -25,7 +26,7 @@ export async function streamAnthropic(
         "anthropic-dangerous-direct-browser-access": "true",
       },
       body: JSON.stringify({
-        model: ANTHROPIC_MODEL,
+        model: model ?? DEFAULT_ANTHROPIC_MODEL,
         max_tokens: 2048,
         stream: true,
         messages: [{ role: "user", content: prompt }],
