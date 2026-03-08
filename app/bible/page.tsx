@@ -19,7 +19,7 @@ interface BibleChapterResponse {
 }
 
 export default function BiblePage() {
-  const { book, chapter, fontSize, apiKey, anthropicKey, ttsVoice, setBook, setChapter, addReflection } = useApp();
+  const { book, chapter, fontSize, apiKey, anthropicKey, openaiKey, provider, geminiModel, anthropicModel, openaiModel, ttsVoice, setBook, setChapter, addReflection } = useApp();
   const [verses, setVerses] = useState<BibleVerse[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedVerses, setSelectedVerses] = useState<number[]>([]);
@@ -82,13 +82,17 @@ export default function BiblePage() {
 
     try {
       await streamAI(
+        provider,
         apiKey,
         anthropicKey,
+        openaiKey,
         `You are a scholarly biblical commentator. Explain ${ref} clearly and insightfully. Include: (1) a plain-language meaning, (2) historical and cultural context, (3) theological significance, and (4) one practical application for today. Verse text: "${text}". Be concise but rich — aim for 3-4 paragraphs. Do not use markdown headers or bullet points, write in flowing prose.`,
         (chunk) => {
           setExplanationLoading(false);
           setExplanation((prev) => (prev ?? "") + chunk);
-        }
+        },
+        undefined,
+        { gemini: geminiModel, anthropic: anthropicModel, openai: openaiModel }
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
