@@ -66,6 +66,7 @@ export interface AppState {
   book: string;
   chapter: number;
   translation: string;
+  bibleLanguage: "en" | "zh-TW";
   theme: "light" | "dark";
   fontSize: number;
   apiKey: string;
@@ -83,6 +84,7 @@ export const defaultState: AppState = {
   book: "John",
   chapter: 1,
   translation: "web",
+  bibleLanguage: "en",
   theme: "light",
   fontSize: 22,
   apiKey: "",
@@ -97,7 +99,26 @@ export const defaultState: AppState = {
 };
 
 export const API_BIBLE = "https://bible-api.com/";
+export const API_GETBIBLE = "https://getbible.net/v2/";
 export const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+
+// Maps canonical book names to getbible.net book numbers (1–66, Protestant canon)
+export const GETBIBLE_BOOK_NUMBERS: Record<string, number> = {
+  "Genesis": 1, "Exodus": 2, "Leviticus": 3, "Numbers": 4, "Deuteronomy": 5,
+  "Joshua": 6, "Judges": 7, "Ruth": 8, "1 Samuel": 9, "2 Samuel": 10,
+  "1 Kings": 11, "2 Kings": 12, "1 Chronicles": 13, "2 Chronicles": 14,
+  "Ezra": 15, "Nehemiah": 16, "Esther": 17, "Job": 18, "Psalms": 19, "Proverbs": 20,
+  "Ecclesiastes": 21, "Song of Solomon": 22, "Isaiah": 23, "Jeremiah": 24,
+  "Lamentations": 25, "Ezekiel": 26, "Daniel": 27, "Hosea": 28, "Joel": 29,
+  "Amos": 30, "Obadiah": 31, "Jonah": 32, "Micah": 33, "Nahum": 34,
+  "Habakkuk": 35, "Zephaniah": 36, "Haggai": 37, "Zechariah": 38, "Malachi": 39,
+  "Matthew": 40, "Mark": 41, "Luke": 42, "John": 43, "Acts": 44, "Romans": 45,
+  "1 Corinthians": 46, "2 Corinthians": 47, "Galatians": 48, "Ephesians": 49,
+  "Philippians": 50, "Colossians": 51, "1 Thessalonians": 52, "2 Thessalonians": 53,
+  "1 Timothy": 54, "2 Timothy": 55, "Titus": 56, "Philemon": 57, "Hebrews": 58,
+  "James": 59, "1 Peter": 60, "2 Peter": 61, "1 John": 62, "2 John": 63,
+  "3 John": 64, "Jude": 65, "Revelation": 66,
+};
 // Legacy non-streaming endpoint kept for TTS (audio, not text) — uses fixed model
 export const GEMINI_TTS_MODEL = "gemini-2.0-flash";
 export const API_GEMINI = `${GEMINI_BASE}/${GEMINI_TTS_MODEL}:generateContent`;
@@ -106,6 +127,7 @@ export interface AppContextValue extends AppState {
   setBook: (book: string) => void;
   setChapter: (chapter: number) => void;
   setTranslation: (t: string) => void;
+  setBibleLanguage: (lang: "en" | "zh-TW") => void;
   setTheme: (t: "light" | "dark") => void;
   setFontSize: (s: number) => void;
   setApiKey: (k: string) => void;
@@ -125,6 +147,7 @@ export const AppContext = createContext<AppContextValue>({
   setBook: () => {},
   setChapter: () => {},
   setTranslation: () => {},
+  setBibleLanguage: () => {},
   setTheme: () => {},
   setFontSize: () => {},
   setApiKey: () => {},

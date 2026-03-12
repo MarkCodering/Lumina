@@ -2,6 +2,7 @@
 
 import { useState, useEffect, ReactNode } from "react";
 import { AppContext, defaultState, Reflection, TTSVoiceId, AIProvider } from "@/lib/store";
+import { storeSetSync } from "@/lib/storage";
 
 export default function AppProvider({ children }: { children: ReactNode }) {
   const [book, setBookState] = useState(defaultState.book);
@@ -18,6 +19,7 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   const [openaiModel, setOpenaiModelState] = useState(defaultState.openaiModel);
   const [ttsVoice, setTtsVoiceState] = useState<TTSVoiceId>(defaultState.ttsVoice);
   const [reflections, setReflections] = useState<Reflection[]>(defaultState.reflections);
+  const [bibleLanguage, setBibleLanguageState] = useState<"en" | "zh-TW">(defaultState.bibleLanguage);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -34,6 +36,7 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     const savedChapter = parseInt(localStorage.getItem("lumina_chapter") || "1", 10);
     const savedFontSize = parseInt(localStorage.getItem("lumina_font_size") || "22", 10);
     const savedVoice = (localStorage.getItem("lumina_tts_voice") || "Kore") as TTSVoiceId;
+    const savedBibleLang = (localStorage.getItem("lumina_bible_lang") || "en") as "en" | "zh-TW";
 
     setThemeState(savedTheme);
     setApiKeyState(savedKey);
@@ -48,6 +51,7 @@ export default function AppProvider({ children }: { children: ReactNode }) {
     setChapterState(savedChapter);
     setFontSizeState(savedFontSize);
     setTtsVoiceState(savedVoice);
+    setBibleLanguageState(savedBibleLang);
     setHydrated(true);
   }, []);
 
@@ -58,77 +62,82 @@ export default function AppProvider({ children }: { children: ReactNode }) {
 
   const setBook = (b: string) => {
     setBookState(b);
-    localStorage.setItem("lumina_book", b);
+    storeSetSync("lumina_book", b);
   };
 
   const setChapter = (c: number) => {
     setChapterState(c);
-    localStorage.setItem("lumina_chapter", String(c));
+    storeSetSync("lumina_chapter", String(c));
   };
 
   const setTranslation = () => {};
 
+  const setBibleLanguage = (lang: "en" | "zh-TW") => {
+    setBibleLanguageState(lang);
+    storeSetSync("lumina_bible_lang", lang);
+  };
+
   const setTheme = (t: "light" | "dark") => {
     setThemeState(t);
-    localStorage.setItem("lumina_theme", t);
+    storeSetSync("lumina_theme", t);
     document.documentElement.classList.toggle("dark", t === "dark");
   };
 
   const setFontSize = (s: number) => {
     setFontSizeState(s);
-    localStorage.setItem("lumina_font_size", String(s));
+    storeSetSync("lumina_font_size", String(s));
   };
 
   const setApiKey = (k: string) => {
     setApiKeyState(k);
-    localStorage.setItem("lumina_api_key", k);
+    storeSetSync("lumina_api_key", k);
   };
 
   const setAnthropicKey = (k: string) => {
     setAnthropicKeyState(k);
-    localStorage.setItem("lumina_anthropic_key", k);
+    storeSetSync("lumina_anthropic_key", k);
   };
 
   const setOpenaiKey = (k: string) => {
     setOpenaiKeyState(k);
-    localStorage.setItem("lumina_openai_key", k);
+    storeSetSync("lumina_openai_key", k);
   };
 
   const setProvider = (p: AIProvider) => {
     setProviderState(p);
-    localStorage.setItem("lumina_provider", p);
+    storeSetSync("lumina_provider", p);
   };
 
   const setGeminiModel = (m: string) => {
     setGeminiModelState(m);
-    localStorage.setItem("lumina_gemini_model", m);
+    storeSetSync("lumina_gemini_model", m);
   };
 
   const setAnthropicModel = (m: string) => {
     setAnthropicModelState(m);
-    localStorage.setItem("lumina_anthropic_model", m);
+    storeSetSync("lumina_anthropic_model", m);
   };
 
   const setOpenaiModel = (m: string) => {
     setOpenaiModelState(m);
-    localStorage.setItem("lumina_openai_model", m);
+    storeSetSync("lumina_openai_model", m);
   };
 
   const setTtsVoice = (v: TTSVoiceId) => {
     setTtsVoiceState(v);
-    localStorage.setItem("lumina_tts_voice", v);
+    storeSetSync("lumina_tts_voice", v);
   };
 
   const addReflection = (r: Reflection) => {
     const updated = [r, ...reflections];
     setReflections(updated);
-    localStorage.setItem("lumina_reflections_v2", JSON.stringify(updated));
+    storeSetSync("lumina_reflections_v2", JSON.stringify(updated));
   };
 
   const deleteReflection = (idx: number) => {
     const updated = reflections.filter((_, i) => i !== idx);
     setReflections(updated);
-    localStorage.setItem("lumina_reflections_v2", JSON.stringify(updated));
+    storeSetSync("lumina_reflections_v2", JSON.stringify(updated));
   };
 
   if (!hydrated) return null;
@@ -136,11 +145,11 @@ export default function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider
       value={{
-        book, chapter, translation, theme, fontSize,
+        book, chapter, translation, bibleLanguage, theme, fontSize,
         apiKey, anthropicKey, openaiKey, provider,
         geminiModel, anthropicModel, openaiModel,
         ttsVoice, reflections,
-        setBook, setChapter, setTranslation, setTheme, setFontSize,
+        setBook, setChapter, setTranslation, setBibleLanguage, setTheme, setFontSize,
         setApiKey, setAnthropicKey, setOpenaiKey, setProvider,
         setGeminiModel, setAnthropicModel, setOpenaiModel,
         setTtsVoice, addReflection, deleteReflection,

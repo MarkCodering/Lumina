@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
-import { API_BIBLE, BOOKS } from "@/lib/store";
+import { API_BIBLE, API_GETBIBLE, GETBIBLE_BOOK_NUMBERS, BOOKS } from "@/lib/store";
 import { streamAI } from "@/lib/ai";
 
 interface BibleVerse {
@@ -18,8 +18,23 @@ interface BibleChapterResponse {
   verses: BibleVerse[];
 }
 
+interface GetBibleVerse {
+  chapter: number;
+  verse: number;
+  name: string;
+  text: string;
+}
+
+interface GetBibleChapterResponse {
+  book: number;
+  chapter: number;
+  name: string;
+  translation: string;
+  verses: Record<string, GetBibleVerse>;
+}
+
 export default function BiblePage() {
-  const { book, chapter, fontSize, apiKey, anthropicKey, openaiKey, provider, geminiModel, anthropicModel, openaiModel, ttsVoice, setBook, setChapter, addReflection } = useApp();
+  const { book, chapter, fontSize, bibleLanguage, apiKey, anthropicKey, openaiKey, provider, geminiModel, anthropicModel, openaiModel, ttsVoice, setBook, setChapter, setBibleLanguage, addReflection } = useApp();
   const [verses, setVerses] = useState<BibleVerse[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedVerses, setSelectedVerses] = useState<number[]>([]);
@@ -37,15 +52,33 @@ export default function BiblePage() {
     setSelectedVerses([]);
     setExplanation(null);
     try {
-      const res = await fetch(`${API_BIBLE}${encodeURIComponent(book)} ${chapter}?translation=web`);
-      const data: BibleChapterResponse = await res.json();
-      setVerses(data.verses || []);
+      if (bibleLanguage === "zh-TW") {
+        const bookNum = GETBIBLE_BOOK_NUMBERS[book];
+        if (!bookNum) {
+          setVerses([]);
+          return;
+        }
+        const res = await fetch(`${API_GETBIBLE}cunpts/${bookNum}/${chapter}.json`);
+        const data: GetBibleChapterResponse = await res.json();
+        const versesArr: BibleVerse[] = Object.values(data.verses || {}).map((v) => ({
+          book_id: book.toLowerCase().replace(/\s/g, ""),
+          book_name: book,
+          chapter,
+          verse: v.verse,
+          text: v.text,
+        }));
+        setVerses(versesArr.sort((a, b) => a.verse - b.verse));
+      } else {
+        const res = await fetch(`${API_BIBLE}${encodeURIComponent(book)} ${chapter}?translation=web`);
+        const data: BibleChapterResponse = await res.json();
+        setVerses(data.verses || []);
+      }
     } catch {
       setVerses([]);
     } finally {
       setLoading(false);
     }
-  }, [book, chapter]);
+  }, [book, chapter, bibleLanguage]);
 
   useEffect(() => {
     loadVerses();
@@ -258,13 +291,18 @@ export default function BiblePage() {
         style={{ backdropFilter: "blur(8px)" }}
       >
         <div className="flex items-center gap-4">
-          <button
-            onClick={() => setShowBookSelector(true)}
-            className="serif text-4xl font-semibold"
-            style={{ color: "var(--text)" }}
-          >
-            {book} <span className="text-xs ml-2 opacity-30">▼</span>
-          </button>
+          <div>
+            <button
+              onClick={() => setShowBookSelector(true)}
+              className="serif text-4xl font-semibold"
+              style={{ color: "var(--text)" }}
+            >
+              {book} <span className="text-xs ml-2 opacity-30">▼</span>
+            </button>
+            <p className="text-[10px] uppercase tracking-widest mt-0.5" style={{ color: "var(--text-soft)" }}>
+              {bibleLanguage === "zh-TW" ? "和合本（繁體）" : "World English Bible"}
+            </p>
+          </div>
           <button
             onClick={() => setShowChapterSelector(true)}
             className="px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest"
@@ -274,6 +312,32 @@ export default function BiblePage() {
           </button>
         </div>
         <div className="flex items-center gap-2">
+          {/* Language Toggle */}
+          <div
+            className="flex items-center rounded-full p-1"
+            style={{ background: "var(--surface)", border: "1px solid var(--border)" }}
+          >
+            <button
+              onClick={() => setBibleLanguage("en")}
+              className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest transition-all"
+              style={{
+                background: bibleLanguage === "en" ? "var(--accent)" : "transparent",
+                color: bibleLanguage === "en" ? "white" : "var(--text-soft)",
+              }}
+            >
+              EN
+            </button>
+            <button
+              onClick={() => setBibleLanguage("zh-TW")}
+              className="px-3 py-1 rounded-full text-[11px] font-bold transition-all"
+              style={{
+                background: bibleLanguage === "zh-TW" ? "var(--accent)" : "transparent",
+                color: bibleLanguage === "zh-TW" ? "white" : "var(--text-soft)",
+              }}
+            >
+              中文
+            </button>
+          </div>
           <button
             onClick={speakText}
             className="w-12 h-12 flex items-center justify-center rounded-full transition-colors"
@@ -310,7 +374,11 @@ export default function BiblePage() {
             <div className="loader-ring" />
           </div>
         ) : verses.length === 0 ? (
-          <p style={{ color: "var(--accent)" }}>Scriptures could not be unrolled.</p>
+          <p style={{ color: "var(--accent)" }}>
+            {bibleLanguage === "zh-TW" && !GETBIBLE_BOOK_NUMBERS[book]
+              ? "此書卷在中文和合本中不包含（次經）。"
+              : "Scriptures could not be unrolled."}
+          </p>
         ) : (
           verses.map((v) => (
             <span
