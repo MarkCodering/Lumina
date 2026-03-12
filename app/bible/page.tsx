@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
-import { API_BIBLE, API_GETBIBLE, GETBIBLE_BOOK_NUMBERS, BOOKS } from "@/lib/store";
+import { API_BIBLE, API_ZH_BIBLE, ZH_BOOK_ABBR, BOOKS } from "@/lib/store";
 import { streamAI } from "@/lib/ai";
 
 interface BibleVerse {
@@ -18,19 +18,17 @@ interface BibleChapterResponse {
   verses: BibleVerse[];
 }
 
-interface GetBibleVerse {
-  chapter: number;
-  verse: number;
-  name: string;
-  text: string;
+interface FhlVerse {
+  engs: string;
+  chineses: string;
+  chap: number;
+  sec: number;
+  bible_text: string;
 }
 
-interface GetBibleChapterResponse {
-  book: number;
-  chapter: number;
-  name: string;
-  translation: string;
-  verses: Record<string, GetBibleVerse>;
+interface FhlChapterResponse {
+  status: string;
+  record: FhlVerse[];
 }
 
 export default function BiblePage() {
@@ -53,19 +51,20 @@ export default function BiblePage() {
     setExplanation(null);
     try {
       if (bibleLanguage === "zh-TW") {
-        const bookNum = GETBIBLE_BOOK_NUMBERS[book];
-        if (!bookNum) {
+        const abbr = ZH_BOOK_ABBR[book];
+        if (!abbr) {
           setVerses([]);
           return;
         }
-        const res = await fetch(`${API_GETBIBLE}cunpts/${bookNum}/${chapter}.json`);
-        const data: GetBibleChapterResponse = await res.json();
-        const versesArr: BibleVerse[] = Object.values(data.verses || {}).map((v) => ({
+        const url = `${API_ZH_BIBLE}?chineses=${encodeURIComponent(abbr)}&gb=0&chap=${chapter}&sec=0`;
+        const res = await fetch(url);
+        const data: FhlChapterResponse = await res.json();
+        const versesArr: BibleVerse[] = (data.record || []).map((v) => ({
           book_id: book.toLowerCase().replace(/\s/g, ""),
           book_name: book,
           chapter,
-          verse: v.verse,
-          text: v.text,
+          verse: v.sec,
+          text: v.bible_text,
         }));
         setVerses(versesArr.sort((a, b) => a.verse - b.verse));
       } else {
@@ -375,7 +374,7 @@ export default function BiblePage() {
           </div>
         ) : verses.length === 0 ? (
           <p style={{ color: "var(--accent)" }}>
-            {bibleLanguage === "zh-TW" && !GETBIBLE_BOOK_NUMBERS[book]
+            {bibleLanguage === "zh-TW" && !ZH_BOOK_ABBR[book]
               ? "此書卷在中文和合本中不包含（次經）。"
               : "Scriptures could not be unrolled."}
           </p>
